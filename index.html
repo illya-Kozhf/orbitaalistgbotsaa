@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Orbitalis — Ракета</title>
+<style>
+:root{--bg1:#000814;--bg2:#001d3d;--neon:#00ff66;--neon-2:#b7ff66;--muted:#9ecfff;--ui:#08304f;}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#d6f0ff;-webkit-font-smoothing:antialiased;}
+.app{max-width:540px;margin:0 auto;height:100vh;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;}
+header{padding:14px 18px;position:relative;}
+header h1{margin:0;font-size:18px;background:linear-gradient(90deg,#00d4ff,#0077ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.balance-box{position:absolute;top:10px;right:14px;background:rgba(0,20,40,0.6);border:1px solid rgba(0,120,255,0.08);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--neon);box-shadow:0 0 10px rgba(0,255,150,0.15);}
+.balance-box span{font-size:15px;}
+.star-icon{font-size:18px;}
+.alert{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(0,180,80,0.12),rgba(0,255,120,0.12));border:1px solid rgba(0,255,120,0.18);color:var(--neon);padding:10px 20px;border-radius:12px;font-weight:700;backdrop-filter:blur(8px);display:none;z-index:9999;box-shadow:0 0 12px rgba(0,255,120,0.12);}
+main{padding:12px;flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start;position:relative}
+.page{display:none;width:100%;height:100%}.active{display:block}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:12px;background:linear-gradient(180deg,rgba(0,8,20,0),rgba(0,8,20,0.6));}
+.nav-inner{width:100%;max-width:540px;background:rgba(0,10,20,0.6);backdrop-filter:blur(8px);border-radius:16px;padding:8px;display:flex;justify-content:space-around;border:1px solid rgba(0,120,255,0.06)}
+.nav-btn{background:transparent;border:none;color:var(--muted);font-weight:700;padding:8px 12px;border-radius:8px;cursor:pointer}
+.nav-btn.active{color:#fff;background:linear-gradient(90deg,#00d4ff,#005eff)}
+.sky{width:100%;height:58vh;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(0,120,255,0.06);box-shadow:0 8px 30px rgba(0,30,80,0.35)}
+#stars{position:absolute;inset:0}#gameCanvas{position:absolute;inset:0;pointer-events:none}
+#rocketImg{position:absolute;width:72px;z-index:5;left:40px;bottom:40px;image-rendering:auto;}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+.shake{animation:shake 0.5s ease-in-out}@keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}100%{transform:translateX(0)}}
+.mult{font-size:30px;font-weight:900;color:var(--neon);text-shadow:0 0 22px rgba(0,255,150,0.12)}
+.state{font-size:13px;color:var(--muted)}
+.countdown-box{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6}
+.count-num{font-size:28px;background:rgba(2,10,25,0.7);padding:10px 16px;border-radius:12px;border:1px solid rgba(0,160,120,0.06);color:var(--neon)}
+.controls{width:100%;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.controls-row{display:flex;gap:8px}
+.bet{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit}
+.cash{background:linear-gradient(90deg,var(--neon),var(--neon-2));border:none;padding:10px 14px;border-radius:10px;color:#001;padding-left:12px;font-weight:800;cursor:pointer}
+.cash[disabled]{opacity:0.5;cursor:not-allowed}
+.history{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.hist-item{background:rgba(0,20,40,0.6);padding:6px 10px;border-radius:8px;border:1px solid rgba(0,120,255,0.04);color:#bfe8ff;font-weight:700;font-size:13px}
+.profile-card{background:rgba(0,20,50,0.7);border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px;border:1px solid rgba(0,120,255,0.08)}
+.profile-card img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #00bfff}
+.promo-box{margin-top:12px;background:rgba(0,20,40,0.5);padding:10px;border-radius:10px;border:1px solid rgba(0,120,255,0.08);display:flex;gap:6px;width:100%}
+.promo-input{flex:1;padding:8px;border-radius:8px;border:none;background:rgba(255,255,255,0.05);color:#fff}
+.promo-btn{background:linear-gradient(90deg,var(--neon),var(--neon-2));border:none;padding:8px 12px;border-radius:8px;font-weight:700;color:#001;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🪐 ORBITALIS</h1>
+<div class="balance-box" title="Баланс звёзд">
+<span class="star-icon">⭐</span><span id="balance">0</span>
+</div>
+</header>
+
+<div class="alert" id="alertBox">✅ Промокод активирован! +500 ⭐</div>
+
+<main>
+<section id="page-rocket" class="page active">
+<div class="sky" id="sky">
+<canvas id="stars"></canvas>
+<canvas id="gameCanvas"></canvas>
+<img id="rocketImg" src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Telegram-Animated-Emojis/main/Travel%20and%20Places/Rocket.webp" alt="rocket">
+<div class="ui-top" style="position:absolute;left:14px;top:12px;z-index:6;display:flex;flex-direction:column;gap:6px">
+<div class="mult" id="mult">x1.00</div>
+<div class="state" id="stateTxt">Ожидание ставок</div>
+</div>
+<div class="countdown-box"><div class="count-num" id="countNum">5</div></div>
+<div class="flash" id="flash"></div>
+</div>
+
+<div class="controls">
+<div class="controls-row">
+<input id="betInput" class="bet" type="number" placeholder="Сумма ставки (звёзды)" min="1" />
+<button id="placeBtn" class="btn">Поставить</button>
+<button id="cashBtn" class="cash" disabled>💰 Забрать</button>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="color:var(--muted)">Ставка: <strong id="curBet">—</strong></div>
+<div style="color:var(--muted)">Статус: <span id="betStatus">Не поставлена</span></div>
+</div>
+<div><div style="font-size:13px;color:var(--muted);margin-bottom:6px">История:</div><div class="history" id="history"></div></div>
+</div>
+</section>
+
+<section id="page-profile" class="page">
+<div class="profile-card">
+<img id="userPhoto" src="https://i.postimg.cc/XJYCwj2M/IMAGE-2025-09-10-20-33-32.jpg" alt="avatar" />
+<div>
+<div id="userName" style="font-weight:800">Гость</div>
+<div style="font-size:12px;color:var(--muted)">Уровень 1</div>
+<div style="font-size:12px;color:var(--muted)">ID: <span id="userId">—</span></div>
+</div>
+</div>
+
+<div class="promo-box">
+<input id="promoInput" class="promo-input" placeholder="Введите промокод">
+<button id="promoBtn" class="promo-btn">Активировать</button>
+</div>
+
+<div style="margin-top:12px;color:var(--muted)">Инвентарь пуст</div>
+</section>
+</main>
+
+<div class="nav"><div class="nav-inner">
+<button id="nav-play" class="nav-btn active" onclick="nav('rocket', this)">Играть</button>
+<button id="nav-cases" class="nav-btn" disabled>Кейсы</button>
+<button id="nav-profile" class="nav-btn" onclick="nav('profile', this)">Профиль</button>
+</div></div>
+</div>
+
+<script>
+/* -------------------- FULL GAME LOGIC + BALANCE + PROMO -------------------- */
+const starsCanvas=document.getElementById('stars');
+const gameCanvas=document.getElementById('gameCanvas');
+const rocketImg=document.getElementById('rocketImg');
+const flash=document.getElementById('flash');
+const sky=document.getElementById('sky');
+let sctx=starsCanvas.getContext('2d');
+let gctx=gameCanvas.getContext('2d');
+function resize(){starsCanvas.width=gameCanvas.width=sky.clientWidth;starsCanvas.height=gameCanvas.height=sky.clientHeight;}
+window.addEventListener('resize',resize); resize();
+
+// stars background
+const stars=[];
+for(let i=0;i<160;i++){stars.push({x:Math.random()*starsCanvas.width,y:Math.random()*starsCanvas.height,r:Math.random()*1.6,a:0.2+Math.random()*0.8});}
+function drawStars(){sctx.clearRect(0,0,starsCanvas.width,starsCanvas.height);for(const s of stars){sctx.beginPath();sctx.fillStyle='rgba(180,230,255,'+s.a+')';sctx.arc(s.x,s.y,s.r,0,Math.PI*2);sctx.fill();}}
+setInterval(()=>{for(const s of stars)s.a=0.2+Math.random()*0.8;drawStars();},450);
+
+/* --- GAME STATE --- */
+let countdown=5, inFlight=false, crashAt=1.0, displayMul=1.0, startT=0, trailPoints=[], animId=null;
+const multEl=document.getElementById('mult');
+const stateTxt=document.getElementById('stateTxt');
+const countNum=document.getElementById('countNum');
+const placeBtn=document.getElementById('placeBtn');
+const cashBtn=document.getElementById('cashBtn');
+const betInput=document.getElementById('betInput');
+const curBet=document.getElementById('curBet');
+const betStatus=document.getElementById('betStatus');
+const historyEl=document.getElementById('history');
+let playerBet=0, cashed=false;
+const history=[];
+
+/* --- BALANCE (persistent & synced) --- */
+let balance = 0;
+const balanceEl = document.getElementById('balance');
+let currentUid = null; // будет заполнен при Telegram init или из URL
+
+function loadStateLocal(){
+  try{
+    const st = JSON.parse(localStorage.getItem('orbitalis_state') || '{}');
+    if(st.balance!=null) balance = Number(st.balance) || 0;
+    if(st.promoUsed) {/* nothing */}
+  }catch(e){console.warn('loadState err',e);}
+  renderBalance();
+}
+function saveStateLocal(){ localStorage.setItem('orbitalis_state', JSON.stringify({ balance: balance })); }
+
+function renderBalance(){ balanceEl.textContent = Math.floor(balance*100)/100; }
+function updateBalance(delta){
+  // изменение локальное
+  balance = Math.max(0, Math.floor((balance + delta)*100)/100);
+  renderBalance();
+  saveStateLocal();
+
+  // синхронизировать с сервером только если есть uid (т.е. знаем пользователя)
+  if(currentUid != null){
+    // Flask ожидает GET /add/<user_id>/<amount> - amount можно отрицательное для списания
+    const amt = Math.round(delta); // Flask хранит int
+    // если delta == 0 — не шлём
+    if(amt !== 0){
+      fetch(`/add/${encodeURIComponent(currentUid)}/${amt}`, { method: 'GET' })
+        .then(resp => {
+          if(!resp.ok) throw new Error('network');
+          return resp.json();
+        })
+        .then(data => {
+          if(data && (data.stars != null)){
+            // привести к числу
+            balance = Number(data.stars) || 0;
+            renderBalance();
+            saveStateLocal();
+          }
+        })
+        .catch(err => {
+          console.warn('Ошибка синхронизации баланса с сервером:', err);
+        });
+    }
+  }
+}
+
+/* --- PROMO (код 0511ЧТОЭТО даёт +500 один раз на игрока) --- */
+const promoBtn=document.getElementById('promoBtn');
+const promoInput=document.getElementById('promoInput');
+const alertBox=document.getElementById('alertBox');
+
+function showAlert(msg){
+  alertBox.textContent = msg;
+  alertBox.style.display = 'block';
+  setTimeout(()=>{ alertBox.style.display = 'none'; }, 2600);
+}
+
+promoBtn.addEventListener('click', ()=>{
+  const code = promoInput.value.trim().toUpperCase();
+  if(!code){ showAlert('❌ Введите промокод'); return; }
+
+  // определяем уникальный ID игрока
+  // если нет Telegram UID, создаём и сохраняем локальный ID
+  if (!currentUid) {
+    currentUid = localStorage.getItem('orb_uid');
+    if (!currentUid) {
+      currentUid = 'anon_' + Math.floor(Math.random() * 1e9);
+      localStorage.setItem('orb_uid', currentUid);
+    }
+  }
+
+  // promo key — уникален для каждого игрока и кода
+  const usedKey = `promoUsed_${code}_${currentUid}`;
+
+  if(localStorage.getItem(usedKey) === 'true'){
+    showAlert('❌ Промокод уже использован');
+    return;
+  }
+  if(code === '0511ЧТОЭТО'){
+    updateBalance(500);
+    localStorage.setItem(usedKey, 'true');
+    showAlert('✅ Промокод активирован! +500 ⭐');
+    promoInput.value = '';
+  } else {
+    showAlert('❌ Неверный промокод');
+  }
+});
+
+
+/* --- Crash generation --- */
+function generateCrash() {
+  const r = Math.random() * 100;
+  if (r < 90) {
+    return +(1 + Math.random() * 2).toFixed(2); // 1–3x
+  } else if (r < 98) {
+    return +(3 + Math.random() * 3).toFixed(2); // 3–6x
+  } else {
+    return +(6 + Math.random() * 20).toFixed(2); // 6–26x
+  }
+}
+
+function startCountdown(){
+  countdown=5;
+  countNum.innerText=countdown;
+  stateTxt.innerText='Ожидание ставок';
+  placeBtn.disabled=false; betInput.disabled=false; cashBtn.disabled=true;
+  const timer=setInterval(()=>{
+    countdown--;
+    if(countdown<=0){ clearInterval(timer); countNum.innerText=''; beginFlight(); }
+    else countNum.innerText=countdown;
+  },1000);
+}
+
+function beginFlight(){
+  inFlight=true; cashed=false;
+  crashAt=generateCrash();
+  displayMul=1.0; startT=performance.now();
+  stateTxt.innerText='В полёте';
+  placeBtn.disabled=true; betInput.disabled=true;
+  cashBtn.disabled = playerBet<=0;
+  trailPoints=[];
+  animLoop();
+}
+
+function animLoop(){
+  const now=performance.now();
+  const t=(now-startT)/1000;
+  const k=0.14;
+  displayMul=Math.min(999, Math.exp(k*t/1.6));
+  gctx.clearRect(0,0,gameCanvas.width,gameCanvas.height);
+  const prog=Math.min(1,Math.log(displayMul+1)/Math.log(60));
+  const xStart=40;
+  const yStart=gameCanvas.height-40;
+  const trackW=gameCanvas.width-160;
+  const maxHeight=gameCanvas.height*0.55;
+  const x=xStart+prog*trackW*0.9;
+  const y=yStart-prog*maxHeight;
+  trailPoints.push({x,y});
+  if(trailPoints.length>80)trailPoints.shift();
+  if(trailPoints.length>1){
+    gctx.lineWidth=6; gctx.lineCap='round'; gctx.strokeStyle='rgba(255,255,255,0.5)';
+    gctx.beginPath();
+    for(let i=0;i<trailPoints.length;i++){const p=trailPoints[i]; if(i===0) gctx.moveTo(p.x,p.y); else gctx.lineTo(p.x,p.y); }
+    gctx.stroke();
+  }
+  rocketImg.style.left = x + 'px';
+  rocketImg.style.bottom = (gameCanvas.height - y) + 'px';
+  multEl.innerText = 'x' + Math.min(displayMul,999).toFixed(2);
+
+  // crash condition
+  if(displayMul >= crashAt){
+    inFlight=false;
+    multEl.innerText = '💥 x' + crashAt.toFixed(2);
+    stateTxt.innerText = 'Взорвалась';
+    if(playerBet>0 && !cashed){ betStatus.innerText='Проигрыш'; /* balance already deducted on place */ }
+    doExplosion();
+    pushHistory(crashAt);
+    setTimeout(resetRound, 1600);
+    return;
+  }
+
+  animId = requestAnimationFrame(animLoop);
+}
+
+function doExplosion(){
+  flash.style.transition='none'; flash.style.opacity='0.9';
+  setTimeout(()=>{ flash.style.transition='opacity 400ms'; flash.style.opacity='0'; }, 60);
+  const main=document.querySelector('main'); main.classList.add('shake');
+  setTimeout(()=>main.classList.remove('shake'),520);
+}
+
+function pushHistory(v){ history.unshift(v); if(history.length>10) history.pop(); renderHistory(); }
+function renderHistory(){ historyEl.innerHTML=''; history.forEach(h=>{ const d=document.createElement('div'); d.className='hist-item'; d.innerText='x'+h.toFixed(2); historyEl.appendChild(d); }); }
+
+function resetRound(){
+  displayMul=1.0; multEl.innerText='x1.00'; stateTxt.innerText='Ожидание'; trailPoints=[];
+  startCountdown();
+  playerBet=0; curBet.innerText='—'; betInput.value=''; cashBtn.disabled=true; placeBtn.disabled=false; betInput.disabled=false; betStatus.innerText='Не поставлена'; rocketImg.style.left='40px'; rocketImg.style.bottom='40px'; cashed=false;
+}
+
+/* --- Betting handlers --- */
+placeBtn.addEventListener('click', ()=>{
+  const v = Math.floor(Number(betInput.value));
+  if(!v || v <= 0){ alert('Введите корректную ставку'); return; }
+  if(v > balance){ alert('Недостаточно звёзд!'); return; }
+  playerBet = v;
+  // списываем локально и на сервере
+  updateBalance(-v); // deduct immediately (sends /add with negative if uid known)
+  curBet.innerText = v + ' ⭐';
+  betStatus.innerText = 'Поставлено';
+  placeBtn.disabled = true; betInput.disabled = true;
+  if(inFlight) cashBtn.disabled = false;
+});
+
+cashBtn.addEventListener('click', ()=>{
+  if(!inFlight || playerBet <= 0 || cashed) return;
+  cashed = true;
+  const cur = Number(multEl.innerText.replace('x','').replace('💥','')) || displayMul;
+  const win = Math.floor(playerBet * cur * 100) / 100;
+  updateBalance(win); // add win (server sync happens inside)
+  betStatus.innerHTML = 'Забрал: <strong>' + win + ' ⭐</strong>';
+  cashBtn.disabled = true;
+});
+
+function nav(page,btn){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById('page-'+page).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+
+/* ---------------- INIT ---------------- */
+loadStateLocal();
+startCountdown();
+renderHistory();
+
+/* ---------------- Telegram integration + server balance sync ---------------- */
+(function(){
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    let uid = urlParams.get('uid'); // optional override from URL
+
+    const tg = window.Telegram?.WebApp;
+    const userPhoto = document.getElementById('userPhoto');
+    const userName = document.getElementById('userName');
+    const userIdEl = document.getElementById('userId');
+
+    function setUserFromObject(u){
+      try {
+        if(!u) return;
+        if (userName) {
+          if (u.username) userName.innerText = '@' + u.username;
+          else userName.innerText = [u.first_name, u.last_name].filter(Boolean).join(' ');
+        }
+        if (userIdEl) userIdEl.innerText = u.id || uid || '—';
+        if (userPhoto && u.photo_url) userPhoto.src = u.photo_url;
+      } catch(e){
+        console.warn('setUserFromObject error', e);
+      }
+    }
+
+    if (tg) {
+      try { tg.expand(); } catch(e){ /* ignore */ }
+
+      const u = tg.initDataUnsafe?.user;
+      if (u) {
+        setUserFromObject(u);
+        uid = uid || u.id;
+      } else {
+        if (uid && userIdEl) userIdEl.innerText = uid;
+        console.warn('Telegram WebApp present but user missing in initDataUnsafe.');
+      }
+    } else {
+      if (uid && userIdEl) userIdEl.innerText = uid;
+      console.warn('Telegram WebApp SDK not available (opened outside Telegram).');
+    }
+
+    // set currentUid (could be null)
+    if(uid) currentUid = uid;
+
+    // если есть uid - запросим баланс с сервера
+    if(currentUid){
+      const balanceUrl = `/balance/${encodeURIComponent(currentUid)}`;
+      fetch(balanceUrl, { method: 'GET' })
+        .then(resp => {
+          if (!resp.ok) throw new Error('Network response was not ok');
+          return resp.json();
+        })
+        .then(data => {
+          if (data && (data.stars != null)) {
+            balance = Number(data.stars) || 0;
+            renderBalance();
+            saveStateLocal();
+          }
+        })
+        .catch(err => {
+          console.warn('Не удалось получить баланс с сервера:', err);
+        });
+    }
+
+  } catch (e) {
+    console.warn('Telegram integration error', e);
+  }
+})();
+</script>
+</body>
+</html>
